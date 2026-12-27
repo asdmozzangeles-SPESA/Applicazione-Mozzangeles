@@ -1,0 +1,165 @@
+:root{--larg:760px}
+.dentro,main>.sez,main>.striscia{max-width:var(--larg);margin-inline:auto;padding-inline:16px}
+.testa{background:var(--vespa);color:#15130e;padding-top:env(safe-area-inset-top,0px)}
+.testa .dentro{display:flex;align-items:center;gap:12px;padding-block:10px 8px}
+.testa .titolo{flex:1;min-width:0}
+.testa h1{font-size:clamp(19px,5.6vw,27px);font-weight:900;font-stretch:94%;white-space:nowrap}
+.testa .titolo span{font-size:15.5px;font-weight:500}
+.capitani{flex:none;border:2px solid #15130e;border-radius:6px;padding:7px 12px;font-weight:700;min-height:42px}
+.capitani.qui{background:#15130e;color:#fff}
+.nav{position:sticky;top:0;z-index:20;background:var(--vespa);color:#15130e;border-bottom:3px solid #15130e}
+.nav .dentro{display:flex;justify-content:space-between;padding-inline:8px}
+.nav button{position:relative;flex:1 1 auto;text-align:center;padding:10px 6px 8px;font-weight:600;font-size:clamp(15px,4.2vw,17px);border-bottom:5px solid transparent;min-height:46px}
+.nav button[aria-current]{font-weight:800;border-color:#15130e}
+.nav .n{display:inline-grid;place-items:center;min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:#15130e;color:#fff;font-size:14px;font-weight:800;margin-left:5px;vertical-align:1px}
+.nav :focus-visible,.testa :focus-visible{outline-color:#15130e;outline-offset:-3px}
+main{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+.striscia{background:var(--cielo-chiaro);max-width:none!important;padding-block:11px}
+.striscia p{max-width:calc(var(--larg) - 32px);margin-inline:auto}
+.sez{padding-top:30px}
+.sez:first-child,.striscia+.sez{padding-top:20px}
+.capo{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin-bottom:10px}
+.capo .link{white-space:nowrap}
+.capo .muto{white-space:nowrap;font-size:15.5px;text-align:right}
+.eroe{display:block;width:100%;background:#15130e}
+.sotto{display:flex;justify-content:space-between;gap:12px;max-width:var(--larg);margin-inline:auto;padding:10px 16px;font-weight:600;border-bottom:1px solid var(--riga)}
+
+/* Elenco partite: righe, non riquadri */
+.partite{border-top:2px solid var(--testo)}
+.pt{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;padding:11px 0;border-bottom:1px solid var(--riga)}
+.pt .q{font-size:15px;line-height:1.2;color:var(--testo2);align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.pt .q b{font-family:var(--num);font-weight:700;font-stretch:88%;font-size:17px;color:var(--testo)}
+.pt .sq{display:grid;gap:5px;min-width:0}
+.pt .sq>span{display:flex;align-items:center;gap:10px;min-width:0;font-weight:700}
+.pt .sq i{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pt .ris{display:grid;gap:5px;font-family:var(--num);font-weight:900;font-size:21px;text-align:right;line-height:28px;font-variant-numeric:tabular-nums}
+.pt .persa{opacity:.55}
+.pt .dopo{grid-column:2/-1;font-size:15px;color:var(--testo2)}
+.pt .dopo b{color:var(--testo)}
+.pt .vivo{color:var(--rosso);font-weight:800;font-size:15.5px}
+.pt .votazione{color:var(--vespa-scura);font-weight:700}
+
+/* Giornate */
+.giorni{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 14px;padding:2px 16px}
+.giorni::-webkit-scrollbar{display:none}
+.giorni button{flex:none;min-width:56px;padding:7px 9px;text-align:center;border-radius:6px;background:var(--fondo2);font-size:15px;line-height:1.15}
+.giorni b{display:block;font-family:var(--num);font-weight:900;font-size:22px}
+.giorni button[aria-pressed=true]{background:var(--testo);color:var(--fondo)}
+.giorni .adesso b{text-decoration:underline;text-decoration-color:var(--vespa);text-decoration-thickness:4px;text-underline-offset:3px}
+
+/* Classifica */
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.cl{border-top:2px solid var(--testo)}
+.cl th{font-size:15px;font-weight:600;color:var(--testo2);padding:7px 0;text-align:center;border-bottom:1px solid var(--riga)}
+.cl td{padding:7px 0;text-align:center;border-bottom:1px solid var(--riga)}
+.cl .s{text-align:left}
+.cl td.s button{display:flex;align-items:center;gap:9px;width:100%;font-weight:700;min-width:0}
+.cl td.s{max-width:0;width:46%}
+.cl td.s i{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cl .p{width:30px;font-family:var(--num);font-weight:700}
+.cl .pti{font-family:var(--num);font-weight:900;font-size:20px}
+.cl tr.su .p{background:var(--vespa);color:#15130e}
+.cl tr.taglio td{border-bottom:3px solid var(--vespa)}
+.cl .xl{display:none}
+@media(min-width:560px){.cl .xl{display:table-cell}}
+.cifroni{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:12px;padding-bottom:4px}
+.cifroni b{font-family:var(--num);font-weight:900;font-size:clamp(28px,8.5vw,42px);line-height:1;display:block;letter-spacing:-.03em}
+
+.graduatoria{border-top:2px solid var(--testo)}
+.gr{display:flex;align-items:center;gap:12px;width:100%;padding:8px 0;border-bottom:1px solid var(--riga)}
+.gr .pos{width:26px;font-family:var(--num);font-weight:700}
+.gr .chi{flex:1;min-width:0;line-height:1.25}
+.gr .chi b,.gr .chi span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gr .chi span{font-size:15px;color:var(--testo2)}
+.gr .val{font-family:var(--num);font-weight:900;font-size:25px}
+
+/* Muro degli anni */
+.muro{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,158px),1fr));gap:6px}
+.maglia{position:relative;aspect-ratio:1/1;background:var(--c1);color:var(--ci);border-radius:4px;overflow:hidden;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:inset 0 0 0 1px rgba(120,120,120,.4),inset 0 -9px 0 var(--c2)}
+.maglia .anno{font-family:var(--num);font-weight:900;font-stretch:112%;font-size:clamp(70px,21vw,96px);letter-spacing:-.06em;line-height:.8;margin:0 0 10px -.03em}
+.maglia .anno.lunga{font-stretch:58%;font-size:clamp(48px,15vw,68px)}
+.maglia .nm{font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+.maglia img{width:62%;height:62%;object-fit:contain;margin-bottom:10px}
+.maglia small{font-size:15px;display:block;font-weight:500}
+.muro.fitto{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}
+.muro.fitto .maglia{padding:8px;justify-content:flex-end}.muro.fitto .maglia .anno{font-size:46px}.muro.fitto .maglia .anno.lunga{font-size:32px}
+.via{background:var(--vespa);color:#15130e}
+.via .dentro{padding-block:26px 28px}
+.via h2{font-size:clamp(34px,10.5vw,62px);font-weight:900;font-stretch:104%;line-height:.98;letter-spacing:-.035em}
+.via p{font-size:18px;font-weight:500;margin-top:12px;max-width:34em}
+
+/* Pagina squadra */
+.banda{background:var(--c1);color:var(--ci);box-shadow:inset 0 0 0 1px rgba(120,120,120,.4),inset 0 -10px 0 var(--c2)}
+.banda .dentro{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding-block:14px 26px;min-height:190px}
+.banda .anno{font-family:var(--num);font-weight:900;font-stretch:115%;font-size:clamp(110px,36vw,200px);letter-spacing:-.06em;line-height:.76}
+.banda .anno.lunga{font-stretch:58%;font-size:clamp(76px,24vw,150px)}
+.banda img{width:clamp(110px,34vw,170px);aspect-ratio:1;object-fit:contain}
+.banda h2{font-size:clamp(24px,7vw,36px)}
+.banda .lato{display:flex;flex-direction:column;justify-content:space-between;align-self:stretch;align-items:flex-start;gap:18px}
+.banda .link{color:inherit}
+.banda :focus-visible{outline-color:currentColor}
+/* Figurine */
+.figurine{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(30%,132px),1fr));gap:16px 10px;align-items:start}
+.fig{min-width:0}
+.fig .foto{position:relative;display:block;aspect-ratio:4/5;border-radius:4px;overflow:hidden;background:var(--c1);color:var(--ci);box-shadow:inset 0 0 0 1px rgba(120,120,120,.35)}
+.fig .foto img{width:100%;height:100%;object-fit:cover}
+.fig .foto .no{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--num);font-weight:900;font-size:clamp(46px,14vw,66px);letter-spacing:-.05em}
+.fig .foto img+.no{inset:auto auto 0 0;font-size:23px;background:var(--c1);padding:7px 9px;letter-spacing:-.02em}
+.fig b{display:block;line-height:1.15;margin-top:6px;overflow-wrap:anywhere}
+.fig span.ru{font-size:15px;color:var(--testo2)}
+
+/* Voto: l'unico posto con le strisce della vespa */
+.voto{background:#15130e;color:#fff;position:relative;padding-top:12px}
+.voto::before{content:"";position:absolute;inset:0 0 auto;height:12px;background:repeating-linear-gradient(-45deg,#ffb81c 0 14px,#15130e 14px 28px)}
+.voto .dentro{padding-block:20px 22px}
+.voto h2{font-size:clamp(27px,8vw,40px);font-weight:900;color:#ffb81c}
+.voto .volti{display:flex;gap:6px;margin:14px 0}
+.voto .muto{color:#cfcac0}
+.voto .link{color:#ffb81c}
+.voto :focus-visible{outline-color:#fff}
+.voto .btn{border-color:#fff}.voto .btn.vespa{border-color:#ffb81c}
+.candidati{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+@media(min-width:620px){.candidati{grid-template-columns:repeat(4,1fr)}}
+.cand{border:2px solid #57534a;border-radius:6px;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.cand .volto{width:100%;height:auto;aspect-ratio:1;border-radius:0;font-size:62px}
+.cand .d{padding:9px 10px 11px;line-height:1.2;flex:1}
+.cand .d b{display:block;overflow-wrap:anywhere}
+.cand .d span{font-size:15px;color:#cfcac0}
+.cand[aria-pressed=true]{border-color:#ffb81c;background:#ffb81c;color:#15130e}
+.cand[aria-pressed=true] .d span{color:#15130e}
+.conf.si{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+.voto .conf .btn[disabled]{opacity:1;background:#3a372f;border-color:#3a372f;color:#cfcac0}
+.esito{display:grid;grid-template-columns:auto 1fr auto;gap:3px 12px;align-items:center;padding:9px 0}
+.esito .barra{height:12px;background:#3a372f;margin-top:5px}.esito .barra i{display:block;height:100%;background:#8ec3dd}
+.esito.primo .barra i{background:#ffb81c}
+.esito .pc{font-family:var(--num);font-weight:900;font-size:23px}
+
+/* Schede */
+dialog .campo{margin:0}
+.cronaca{display:grid}
+.ev{display:grid;grid-template-columns:1fr 44px 1fr;gap:8px;padding:8px 0;border-bottom:1px solid var(--riga);align-items:center;line-height:1.25}
+.ev .m{font-family:var(--num);font-weight:800;text-align:center}
+.ev .l{text-align:right}
+.ev small{display:block;color:var(--testo2);font-size:15px}
+.gioc{display:grid;grid-template-columns:118px 1fr;gap:16px;align-items:end}
+.gioc .foto{border-radius:4px}
+.numeri{display:grid;grid-template-columns:repeat(5,1fr);border-top:2px solid var(--testo);padding-top:10px}
+.numeri b{display:block;font-family:var(--num);font-weight:900;font-size:27px;line-height:1.1}
+.numeri span{font-size:15px;color:var(--testo2)}
+
+/* Capitani */
+.passi{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:15px;color:var(--testo2);margin-top:4px}
+.passi .ok{color:var(--verde);font-weight:700}.passi .ora{color:var(--vespa-scura);font-weight:700}.passi .no{color:var(--rosso);font-weight:700}
+.rosa{border-top:2px solid var(--testo)}
+.rg{display:grid;grid-template-columns:auto 1fr;gap:10px 12px;padding:12px 0;border-bottom:1px solid var(--riga)}
+.rg .riga-btn,.rg .nota{grid-column:2}
+.conti{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:14px}
+.conti b{display:block;font-family:var(--num);font-weight:800;font-size:21px}
+.come{margin:0;padding-left:22px;display:grid;gap:3px}
+.gg{padding:14px 0;border-bottom:1px solid var(--riga);display:grid;gap:9px}
+.scelte{display:flex;flex-wrap:wrap;gap:7px}
+.scelte label{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;min-height:44px;border:1.5px solid var(--testo2);border-radius:6px;cursor:pointer}
+.scelte label:has(:checked){border-color:var(--testo);box-shadow:inset 0 0 0 1px var(--testo);font-weight:700}
+.scelte label.no:has(:checked){background:var(--rosso-chiaro)}
+.barra-salva{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));margin-top:16px}
+.barra-salva .btn[disabled]{opacity:1;background:var(--fondo2);border-color:var(--fondo2);color:var(--testo2)}

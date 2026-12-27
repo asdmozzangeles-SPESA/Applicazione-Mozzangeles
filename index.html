@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Torneo delle Leve 2027</title>
+<meta name="description" content="Torneo delle Leve 2027, ASD Mozzangeles: risultati in diretta, classifiche, voto del migliore in campo e area capitani.">
+<meta property="og:title" content="Torneo delle Leve 2027">
+<meta property="og:description" content="Risultati in diretta, classifiche e voto del migliore in campo.">
+<meta name="theme-color" content="#ffb81c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preload" href="anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="testa"><div class="dentro">
+  <img src="logo-sm.png" width="38" height="52" alt="Stemma ASD Mozzangeles">
+  <div class="titolo"><h1>Torneo delle Leve</h1><span>Mozzangeles, 2027</span></div>
+  <button class="capitani" id="capbtn" data-tab="capitani">Capitani</button>
+</div></header>
+<nav class="nav" aria-label="Sezioni"><div class="dentro" id="nav"></div></nav>
+<main id="vista"></main>
+<dialog id="scheda" aria-label="Dettagli"></dialog>
+<noscript>Per vedere il torneo serve JavaScript attivo.</noscript>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script src="comune.js"></script>
+<script src="demo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
