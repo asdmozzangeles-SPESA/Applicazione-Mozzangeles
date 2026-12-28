@@ -3,6 +3,7 @@
 Un solo sito, pubblicato con GitHub:
 
 - **App per tutti**: `https://TUONOME.github.io/torneo-leve/`
+- **Guida con video**: `https://TUONOME.github.io/torneo-leve/guida`
 - **Gestionale**: `https://TUONOME.github.io/torneo-leve/gestionale` (con email e password, da computer e da telefono)
 
 I dati (squadre, partite, voti) stanno nel database Supabase che usavate già. GitHub ospita solo pagine: un database non lo può ospitare. Netlify, Python e VS Code non servono più.
@@ -52,6 +53,15 @@ Aggiungi `?demo` all'indirizzo: `…/torneo-leve/?demo` e `…/torneo-leve/gesti
 5. **Formula e gironi**, poi **Indisponibilità → Chiudi la raccolta**, poi **Calendario**.
 6. Le sere di gara: **Partita live**, fischio finale, 4 candidati, chiusura del voto.
 
+**Caricare le partite da file.** *Calendario → Carica da file* legge un CSV o un Excel con queste colonne:
+
+```
+Giornata;Data;Ora;Partita;Squadra A;Squadra B
+1;24/05/2027;19:30;1;1985;2007
+```
+
+Crea da solo squadre, giornate e orari che mancano e imposta il girone unico. Prima di salvare mostra un'anteprima con errori e conflitti. Ricaricando il file, le partite già giocate restano com'erano.
+
 **Attenzione ai posti.** Con 7 giornate da 4 partite ci sono 28 posti. Con 14 squadre: 2 gironi da 7 fanno 42 partite e non ci stanno; 4 gironi fanno 18 partite; 3 gironi ne fanno 26. Oppure girone unico con le partite estratte da voi. Il gestionale avvisa prima di calcolare.
 
 ## Da sapere
@@ -61,18 +71,20 @@ Aggiungi `?demo` all'indirizzo: `…/torneo-leve/?demo` e `…/torneo-leve/gesti
 - Il gestionale chiede di rientrare dopo 3 ore senza attività.
 - **Un voto per partita** vale per telefono e browser: evita i doppi voti normali, non è a prova di brogli.
 - **Pubblico**: il codice del sito è visibile a tutti, i dati riservati no. Li protegge il database, che mostra al pubblico solo squadre, partite e giocatori tesserati (nome, numero, ruolo, foto).
-- **Privacy**: serve un'informativa dell'ASD da far leggere prima del tesseramento; per i minorenni il consenso di un genitore. A fine torneo scarica la copia e usa *Impostazioni → Azzera → Tutto il torneo*.
+- **Privacy**: l'informativa è `privacy.html`. Prima di diffondere l'app compila `SEDE`, `EMAIL` e `REGIONE_DATI` in `config.js`. I capitani la fanno leggere ai giocatori prima di iscriverli; per i minorenni decide un genitore. La foto si carica solo con il consenso. A fine torneo scarica la copia e usa *Impostazioni → Azzera → Tutto il torneo*.
 - **Sul telefono come un'app**: Android, menu del browser, *Aggiungi a schermata Home*; iPhone, Condividi, *Aggiungi alla schermata Home*.
 
 ## I file
 
 | File | A cosa serve |
 |---|---|
-| `config.js` | collegamento al database |
+| `config.js` | collegamento al database e dati per l'informativa privacy |
+| `privacy.html` | informativa privacy |
 | `index.html`, `app.js`, `app.css` | app |
 | `gestionale.html`, `gestionale.js`, `gestionale.css`, `calendario.js`, `file.js` | gestionale |
 | `base.css` | colori, caratteri e tabellone, comuni ad app e gestionale |
 | `comune.js`, `demo.js` | funzioni comuni e dati di prova |
+| `guida.html`, `tutorial.mp4`, `tutorial.webp`, `guida-1…6.webp` | pagina "Come si usa l'app", video e immagini |
 | `schema.sql` | da incollare in Supabase |
 | `logo.png`, `logo-sm.png`, `icon-192.png`, `icon-512.png` | stemma e icone |
 | gli altri | librerie e caratteri: non si toccano |

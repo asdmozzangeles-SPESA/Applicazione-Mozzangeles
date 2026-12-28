@@ -124,7 +124,7 @@ function vHome(){
   if(top.length) h += sez(capo("Capocannonieri",`<button class="link" data-tab="classifiche" data-grad="g">Tutti</button>`), `<div class="graduatoria">${top.map(([id,v],i) => rigaGioc(gioc(id), i+1, v.g)).join("")}</div>`);
   const w = premiate()[0]; if(w){ const p = migliore(w); h += sez(capo("Ultimo migliore in campo"), `<div class="graduatoria">${rigaGioc(p, "", "", `${esc(sq(w.home_id).name)} contro ${esc(sq(w.away_id).name)}`)}</div>`); }
   if(D.teams.length) h += sez(capo("Le squadre"), `<div class="muro fitto">${D.teams.map(t => maglia(t,true)).join("")}</div>`);
-  return h + sez(capo("Sei un capitano?"), `<p>Con il codice squadra iscrivi i giocatori, controlli la quota e segni i giorni in cui non potete giocare.</p><p style="margin-top:12px"><button class="btn" data-tab="capitani">Entra nell'area capitani</button></p>`);
+  return h + sez(capo("Prima volta qui?"), `<p>Un minuto di video per vedere come funziona.</p><p style="margin-top:12px"><a class="btn" style="text-decoration:none;color:inherit" href="guida.html">Come si usa l'app</a></p>`) + sez(capo("Sei un capitano?"), `<p>Con il codice squadra iscrivi i giocatori, controlli la quota e segni i giorni in cui non potete giocare.</p><p style="margin-top:12px"><button class="btn" data-tab="capitani">Entra nell'area capitani</button></p>`);
 }
 function vPartite(){
   const M = D.matches.filter(valida);
@@ -180,7 +180,7 @@ function vVota(){
   let c;
   if(mio) c = `<h2>Voto registrato</h2><p class="muto">Hai scelto ${esc(nome(gioc(mio)))}. Il vincitore viene proclamato quando l'organizzazione chiude la votazione.</p><div style="margin-top:12px">${C.slice().sort((x,y) => di(y.id)-di(x.id)).map((p,i) => { const pc = tot ? Math.round(di(p.id)/tot*100) : 0;
       return `<div class="esito ${i ? "" : "primo"}">${volto(p,48)}<div><b>${esc(nome(p))}</b><div class="barra"><i style="width:${pc}%"></i></div></div><span class="pc">${pc}%</span></div>`; }).join("")}</div><p class="muto">${tot === 1 ? "1 voto" : tot + " voti"} finora</p>`;
-  else { const p = C.find(x => x.id === ui.votoP); c = `<h2>Chi è stato il migliore?</h2><p class="muto">Scegli un candidato e conferma. Un voto per partita da ogni telefono.</p>
+  else { const p = C.find(x => x.id === ui.votoP); c = `<h2>Chi è stato il migliore?</h2><p class="muto">Scegli un candidato e conferma. Un voto per partita da ogni telefono. Il voto non è collegato al tuo nome: <a href="privacy.html" style="color:inherit">informativa privacy</a>.</p>
     <div class="candidati">${C.map(x => `<button class="cand" data-scegli="${x.id}" aria-pressed="${x === p}">${volto(x)}<span class="d"><b>${esc(nome(x))}</b><span>${esc(sq(x.team_id)?.name)}, n. ${x.shirt_number}</span></span></button>`).join("")}</div>
     <div class="conf ${p ? "si" : ""}"><button class="btn vespa largo" data-invia="1" ${!p || ui.occupato ? "disabled" : ""}>${ui.occupato ? "Invio del voto…" : p ? `Vota ${esc(nome(p))}` : "Scegli un candidato"}</button></div>`; }
   return (scelta ? sez(scelta) : "") + `<div style="${scelta ? "margin-top:12px" : ""}">${TL.campo(m, sq(m.home_id), sq(m.away_id), [h,a])}</div><section class="voto"><div class="dentro">${c}</div></section>` + albo;
@@ -215,9 +215,9 @@ function vRosa(){
     <div class="voce"><label for="g3">Data di nascita</label><input id="g3" name="birth_date" type="date" required max="${oggi()}" value="${esc(b.birth_date)}" ${dis}></div>
     <div class="voce"><label for="g4">Numero di maglia</label><input id="g4" name="shirt_number" type="number" inputmode="numeric" min="0" max="99" required value="${esc(b.shirt_number)}"></div>
     <div class="voce"><label for="g5">Ruolo</label><select id="g5" name="role">${["Portiere","Difensore","Centrocampista","Attaccante","Giocatore"].map(r => `<option ${b.role === r ? "selected" : ""}>${r}</option>`).join("")}</select></div>
-    <div class="voce"><label for="g6">Foto, se vuoi</label><input id="g6" type="file" accept="image/*">${b.photo ? `<div class="riga-btn">${TL.volto(b,c,54,b.photo)}<button type="button" class="link" data-viafoto="1">Togli la foto</button></div>` : ""}</div></div>
+    <div class="voce"><label for="g6">Foto, solo se il giocatore è d'accordo</label><input id="g6" type="file" accept="image/*">${b.photo ? `<div class="riga-btn">${TL.volto(b,c,54,b.photo)}<button type="button" class="link" data-viafoto="1">Togli la foto</button></div>` : ""}</div></div>
     <p class="muto piccolo">Nome, numero, ruolo e foto diventano pubblici solo a tesseramento completo. La data di nascita la vedete tu e l'organizzazione.</p>
-    <label class="spunta"><input name="consent" type="checkbox" required ${b.consent ? "checked" : ""} ${dis}><span>Il giocatore, o un genitore se è minorenne, ha letto l'informativa privacy e acconsente alla pubblicazione di nome e foto.</span></label>
+    <label class="spunta"><input name="consent" type="checkbox" required ${b.consent ? "checked" : ""} ${dis}><span>Ho dato al giocatore, o a un genitore se è minorenne, l'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a>. Se carico la foto, mi ha dato il consenso a pubblicarla.</span></label>
     ${ui.errForm ? `<p class="errore">${esc(ui.errForm)}</p>` : ""}<div class="riga-btn"><button class="btn vespa" ${ui.occupato ? "disabled" : ""}>${ui.occupato ? "Invio…" : f ? "Salva le modifiche" : "Invia la domanda"}</button>${f ? `<button type="button" class="btn" data-annulla="1">Annulla</button>` : ""}</div></form>`;
 }
 function vInd(){

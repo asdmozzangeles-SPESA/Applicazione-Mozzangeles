@@ -54,12 +54,12 @@ function pianificaGironi(gironi, ritorno, giorni, fasce, no){
   return pianifica(tutte,giorni,fasce,no);
 }
 /* partite sorteggiate: quelle con data e ora restano dove sono, le altre trovano posto */
-function colloca(estratte, giorni, fasce, indisp, occupate){
+function colloca(estratte, giorni, fasce, indisp, occupate, nome = () => "una delle due squadre"){
   const avvisi = [], piano = [], fuori = [], bl = new Set(indisp), squadre = new Set([...estratte,...occupate].flatMap(m => [m.h,m.a])), gm = g => g.slice(8)+"/"+g.slice(5,7);
   const occupa = (h,a,g,f) => { bl.add(ch(h,g,"*")).add(ch(a,g,"*")); squadre.forEach(s => bl.add(ch(s,g,f))); };
   occupate.forEach(o => occupa(o.h,o.a,o.giorno,o.fascia));
   estratte.filter(m => m.giorno && m.fascia).forEach(m => { const {giorno:g,fascia:f} = m;
-    [m.h,m.a].forEach(s => { if(indisp.has(ch(s,g,"*")) || indisp.has(ch(s,g,f))) avvisi.push(`Riga ${m.riga}: una delle due squadre ha segnato indisponibilità il ${gm(g)}`); else if(bl.has(ch(s,g,"*"))) avvisi.push(`Riga ${m.riga}: una delle due squadre gioca già il ${gm(g)}`); });
+    [m.h,m.a].forEach(s => { if(indisp.has(ch(s,g,"*")) || indisp.has(ch(s,g,f))) avvisi.push(`Riga ${m.riga}: ${nome(s)} ha segnato indisponibilità il ${gm(g)}`); else if(bl.has(ch(s,g,"*"))) avvisi.push(`Riga ${m.riga}: ${nome(s)} gioca già il ${gm(g)}`); });
     if([...piano,...occupate].some(p => p.giorno === g && p.fascia === f)) avvisi.push(`Riga ${m.riga}: alle ${f} del ${gm(g)} c'è già un'altra partita`);
     piano.push({...m,fissa:true}); occupa(m.h,m.a,g,f); });
   estratte.filter(m => m.giorno && !m.fascia).forEach(m => { const f = fasce.find(f => [m.h,m.a].every(s => !bl.has(ch(s,m.giorno,"*")) && !bl.has(ch(s,m.giorno,f)))); if(f){ piano.push({...m,fascia:f,fissa:true}); occupa(m.h,m.a,m.giorno,f); } else fuori.push(m); });
@@ -105,6 +105,28 @@ function leggiEstratte(testo, T, giorni, fasce, anno){
     const m = {h,a,giorno:null,fascia:null,riga:n}, q = p.join(" ").trim(); if(q){ const v = leggiVincolo(q,anno,giorni,fasce); if(v.err) return err.push(`Riga ${n}: ${v.err}`); m.giorno = v.g; m.fascia = v.f === "*" ? null : v.f; } ok.push(m); });
   return {ok,err};
 }
-return {ch, tuttiControTutti, pianifica, pianificaGironi, colloca, squadraPerLeva, leggiVincolo, leggiLeve, daElenco, leggiEstratte, mescola};
+/* Tabella con intestazione: Giornata;Data;Ora;Partita;Squadra A;Squadra B (colonne in qualsiasi ordine).
+   Squadre, giorni e orari possono anche non esistere ancora nel gestionale. -> null se non è una tabella così */
+function leggiTabella(testo, anno){
+  const righe = testo.replace(/^\ufeff/,"").split(/\r?\n/), i0 = righe.findIndex(r => r.replace(/[;,\t\s]/g,"")); if(i0 < 0) return null;
+  const sep = [";","\t",","].find(s => righe[i0].includes(s)); if(!sep) return null;
+  const celle = r => r.split(sep).map(x => x.trim().replace(/^"|"$/g,"").trim()), int = celle(righe[i0]).map(x => x.toLowerCase()), col = re => int.findIndex(x => re.test(x));
+  const C = {r:col(/^(giornata|turno)$/), g:col(/^(data|giorno)$/), f:col(/^(ora|orario|ore)$/), h:col(/^(squadra (a|1|di casa)|casa)$/), a:col(/^(squadra (b|2|ospite)|ospite|ospiti|trasferta)$/)};
+  if(C.h < 0 || C.a < 0) return null;
+  const ok = [], err = [], occ = {}, gioca = {}, coppie = {}, p2 = n => String(n).padStart(2,"0");
+  righe.slice(i0+1).forEach((x,i) => { const n = i0+i+2; if(!x.replace(/[;,\t\s]/g,"")) return; const v = celle(x), d = k => C[k] < 0 ? "" : v[C[k]] || "", no = t => err.push(`Riga ${n}: ${t}`);
+    const h = d("h"), a = d("a"); if(!h || !a) return no("manca una delle due squadre"); if(h.toLowerCase() === a.toLowerCase()) return no(`${h} non può giocare contro se stessa`);
+    let giorno = null, fascia = null; if(d("g")){ const m = /^(?:(\d{4})-(\d{1,2})-(\d{1,2})|(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2}|\d{4}))?)$/.exec(d("g").replace(/^[a-zàèéìòù]+\s+/i,"")); if(!m) return no(`«${d("g")}» non è una data (scrivi gg/mm/aaaa)`);
+      giorno = `${m[1] || (m[6] ? (m[6].length === 2 ? "20"+m[6] : m[6]) : anno)}-${p2(m[1] ? m[2] : m[5])}-${p2(m[1] ? m[3] : m[4])}`; const t = new Date(giorno+"T12:00:00Z"); if(isNaN(t) || t.toISOString().slice(0,10) !== giorno) return no(`la data «${d("g")}» non esiste`); }
+    if(d("f")){ const m = /^(\d{1,2})[:.](\d{2})(?:[:.]\d{2})?$/.exec(d("f")); if(!m || m[1] > 23 || m[2] > 59) return no(`«${d("f")}» non è un orario (scrivi hh:mm)`); fascia = `${p2(m[1])}:${m[2]}`; }
+    if(fascia && !giorno) return no("c'è l'ora ma manca la data");
+    const gm = giorno && `${giorno.slice(8)}/${giorno.slice(5,7)}`, k = [h,a].map(s => s.toLowerCase()).sort().join("|"); if(coppie[k]) return no(`${h} contro ${a} c'è già alla riga ${coppie[k]}`);
+    if(giorno && fascia){ if(occ[giorno+fascia]) return no(`alle ${fascia} del ${gm} c'è già la partita della riga ${occ[giorno+fascia]}`); }
+    if(giorno) for(const s of [h,a]){ const q = giorno+s.toLowerCase(); if(gioca[q]) return no(`${s} gioca già il ${gm} (riga ${gioca[q]})`); }
+    coppie[k] = n; if(giorno && fascia) occ[giorno+fascia] = n; if(giorno) [h,a].forEach(s => gioca[giorno+s.toLowerCase()] = n);
+    ok.push({casa:h,osp:a,giorno,fascia,riga:n,turno:parseInt(d("r"),10) || null}); });
+  return {ok,err};
+}
+return {leggiTabella, ch, tuttiControTutti, pianifica, pianificaGironi, colloca, squadraPerLeva, leggiVincolo, leggiLeve, daElenco, leggiEstratte, mescola};
 })();
 if(typeof module !== "undefined") module.exports = CAL;

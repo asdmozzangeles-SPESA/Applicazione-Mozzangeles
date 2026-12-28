@@ -23,7 +23,7 @@ function csv(nome, righe){                           // ";" e BOM: Excel in ital
 async function leggi(file){                          // -> {righe:[testo]} oppure {tabella:[[celle]]}
   const buf = await file.arrayBuffer(), b = new Uint8Array(buf);
   if(b[0] === 0x50 && b[1] === 0x4b){ const X = await excel(), wb = new X.Workbook(); await wb.xlsx.load(buf); const ws = wb.getWorksheet("Elenco") || wb.worksheets[0], t = [];
-    ws.eachRow(r => { const v = []; for(let i = 1; i <= ws.columnCount; i++){ const x = r.getCell(i).value; v.push(x instanceof Date ? x.toISOString().slice(0,10) : x && typeof x === "object" ? r.getCell(i).text : x ?? ""); } t.push(v); }); return {tabella:t}; }
+    ws.eachRow(r => { const v = []; for(let i = 1; i <= ws.columnCount; i++){ const x = r.getCell(i).value; v.push(x instanceof Date ? (x.getUTCFullYear() < 1901 ? x.toISOString().slice(11,16) : x.toISOString().slice(0,10)) : x && typeof x === "object" ? r.getCell(i).text : x ?? ""); } t.push(v); }); return {tabella:t}; }
   let s; try { s = new TextDecoder("utf-8",{fatal:true}).decode(buf); } catch(e){ s = new TextDecoder("windows-1252").decode(buf); }
   return {righe:s.replace(/^\ufeff/,"").split(/\r?\n/)};
 }

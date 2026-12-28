@@ -13,7 +13,9 @@
 .nav button[aria-current]{font-weight:800;border-color:#15130e}
 .nav .n{display:inline-grid;place-items:center;min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:#15130e;color:#fff;font-size:14px;font-weight:800;margin-left:5px;vertical-align:1px}
 .nav :focus-visible,.testa :focus-visible{outline-color:#15130e;outline-offset:-3px}
-main{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+main{padding-bottom:44px;min-height:60vh}
+.fondo{border-top:1px solid var(--riga);padding:16px 0 calc(24px + env(safe-area-inset-bottom,0px))}
+.fondo .dentro{display:flex;flex-wrap:wrap;gap:8px 24px}.fondo a{color:var(--testo2);padding:6px 0}
 .striscia{background:var(--cielo-chiaro);max-width:none!important;padding-block:11px}
 .striscia p{max-width:calc(var(--larg) - 32px);margin-inline:auto}
 .sez{padding-top:30px}
