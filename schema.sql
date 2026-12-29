@@ -1,6 +1,6 @@
 -- =====================================================================
 --  TORNEO DELLE LEVE · ASD Mozzangeles
---  Database per Supabase (PostgreSQL) · versione 5
+--  Database per Supabase (PostgreSQL) · versione 6
 --
 --  Come si usa: Supabase > il tuo progetto > SQL Editor > New query,
 --  incolla tutto questo file e premi "Run". Si può rieseguire in
@@ -20,6 +20,12 @@
 --  - il gestionale è una pagina del sito: gli organizzatori entrano con email
 --    e password, la chiave segreta "service_role" non serve più
 --  - azzeramento e indisponibilità salvati in un colpo solo
+--
+--  Novità versione 6 (il gestionale come editor)
+--  - testi, colore e sezioni dell'app (info.app)
+--  - giocatori mostrati per decisione dell'organizzazione (player_private.forced)
+--  - migliore in campo scelto a mano (matches.mvp_id)
+--  - punti aggiunti o tolti in classifica (teams.points_adj)
 --
 --  Chi può fare cosa
 --  - Pubblico (app): legge squadre, gironi, giocatori tesserati, partite,
@@ -170,6 +176,13 @@ create or replace view public.vote_totals as
   from public.votes
   group by match_id, player_id;
 
+-- Versione 6
+alter table public.info    add column if not exists app         jsonb not null default '{}'::jsonb;
+alter table public.teams   add column if not exists points_adj  int  not null default 0;
+alter table public.teams   add column if not exists points_note text;
+alter table public.matches add column if not exists mvp_id      uuid references public.players(id) on delete set null;
+alter table public.player_private add column if not exists forced boolean not null default false;
+
 -- ---------------------------------------------------------------------
 -- Stato del giocatore sempre coerente con i 3 passi
 -- ---------------------------------------------------------------------
@@ -177,7 +190,7 @@ create or replace function public._sync_player_status()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
   update players set status = case
-      when new.csi_ok and new.paid then 'approved'
+      when new.forced or (new.csi_ok and new.paid) then 'approved'
       when status = 'rejected'     then 'rejected'
       else 'pending' end
   where id = new.player_id;
@@ -186,7 +199,7 @@ end $$;
 
 drop trigger if exists sync_player_status on public.player_private;
 create trigger sync_player_status
-  after update of csi_ok, paid on public.player_private
+  after insert or update of csi_ok, paid, forced on public.player_private
   for each row execute function public._sync_player_status();
 
 -- ---------------------------------------------------------------------
@@ -300,7 +313,8 @@ begin
   delete from events where id is not null;
   if p_kind = 'risultati' then
     update matches set status = 'scheduled', minute = 0, clock_start = null, home_pens = null,
-                       away_pens = null, nominees = null, vote_open = false where id is not null;
+                       away_pens = null, nominees = null, vote_open = false, mvp_id = null where id is not null;
+    update teams set points_adj = 0, points_note = null where points_adj <> 0 or points_note is not null;
     return true;
   end if;
   delete from matches where id is not null;
@@ -460,7 +474,7 @@ begin
   end if;
   delete from players p
   where p.id = p_player_id and p.team_id = v_team
-    and not exists (select 1 from player_private pp where pp.player_id = p.id and (pp.csi_ok or pp.paid));
+    and not exists (select 1 from player_private pp where pp.player_id = p.id and (pp.csi_ok or pp.paid or pp.forced));
   return found;
 end $$;
 

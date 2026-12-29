@@ -4,6 +4,7 @@
 .testa .dentro{display:flex;align-items:center;gap:12px;padding-block:10px 8px}
 .testa .titolo{flex:1;min-width:0}
 .testa h1{font-size:clamp(19px,5.6vw,27px);font-weight:900;font-stretch:94%;white-space:nowrap}
+.testa h1.lungo{font-size:clamp(16px,4.3vw,24px);white-space:normal}
 .testa .titolo span{font-size:15.5px;font-weight:500}
 .capitani{flex:none;border:2px solid #15130e;border-radius:6px;padding:7px 12px;font-weight:700;min-height:42px}
 .capitani.qui{background:#15130e;color:#fff}
@@ -111,15 +112,16 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .fig span.ru{font-size:15px;color:var(--testo2)}
 
 /* Voto: l'unico posto con le strisce della vespa */
+.sez+.voto{margin-top:28px}
 .voto{background:#15130e;color:#fff;position:relative;padding-top:12px}
-.voto::before{content:"";position:absolute;inset:0 0 auto;height:12px;background:repeating-linear-gradient(-45deg,#ffb81c 0 14px,#15130e 14px 28px)}
+.voto::before{content:"";position:absolute;inset:0 0 auto;height:12px;background:repeating-linear-gradient(-45deg,var(--vespa) 0 14px,#15130e 14px 28px)}
 .voto .dentro{padding-block:20px 22px}
-.voto h2{font-size:clamp(27px,8vw,40px);font-weight:900;color:#ffb81c}
+.voto h2{font-size:clamp(27px,8vw,40px);font-weight:900;color:var(--vespa)}
 .voto .volti{display:flex;gap:6px;margin:14px 0}
 .voto .muto{color:#cfcac0}
-.voto .link{color:#ffb81c}
+.voto .link{color:var(--vespa)}
 .voto :focus-visible{outline-color:#fff}
-.voto .btn{border-color:#fff}.voto .btn.vespa{border-color:#ffb81c}
+.voto .btn{border-color:#fff}.voto .btn.vespa{border-color:var(--vespa)}
 .candidati{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
 @media(min-width:620px){.candidati{grid-template-columns:repeat(4,1fr)}}
 .cand{border:2px solid #57534a;border-radius:6px;overflow:hidden;min-width:0;display:flex;flex-direction:column}
@@ -127,13 +129,13 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .cand .d{padding:9px 10px 11px;line-height:1.2;flex:1}
 .cand .d b{display:block;overflow-wrap:anywhere}
 .cand .d span{font-size:15px;color:#cfcac0}
-.cand[aria-pressed=true]{border-color:#ffb81c;background:#ffb81c;color:#15130e}
+.cand[aria-pressed=true]{border-color:var(--vespa);background:var(--vespa);color:#15130e}
 .cand[aria-pressed=true] .d span{color:#15130e}
 .conf.si{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 .voto .conf .btn[disabled]{opacity:1;background:#3a372f;border-color:#3a372f;color:#cfcac0}
 .esito{display:grid;grid-template-columns:auto 1fr auto;gap:3px 12px;align-items:center;padding:9px 0}
 .esito .barra{height:12px;background:#3a372f;margin-top:5px}.esito .barra i{display:block;height:100%;background:#8ec3dd}
-.esito.primo .barra i{background:#ffb81c}
+.esito.primo .barra i{background:var(--vespa)}
 .esito .pc{font-family:var(--num);font-weight:900;font-size:23px}
 
 /* Schede */

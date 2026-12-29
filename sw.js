@@ -1,7 +1,7 @@
 /* Rende l'app installabile e la fa aprire anche senza rete.
    Pagine, stili e codice: prima la rete (così gli aggiornamenti arrivano subito).
    Immagini e caratteri: dalla memoria del telefono. I dati arrivano sempre dal database. */
-const CACHE = "leve-2027-5";
+const CACHE = "leve-2027-6";
 const FILE = ["./", "privacy.html", "config.js", "base.css", "app.css", "comune.js", "demo.js", "app.js", "supabase.js",
   "anybody.woff2", "schibsted.woff2", "logo-sm.png", "icon-192.png", "manifest.json"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILE))); });

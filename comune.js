@@ -127,6 +127,9 @@ function deposito(prendi, campo, pronto){
     try { (await prendi(ids)).forEach(r => c.set(r.id, r[campo] || "")); pronto(); } catch(e){ ids.forEach(i => c.delete(i)); } };
   return {get(id){ if(c.has(id)) return c.get(id); voglio.add(id); clearTimeout(t); t = setTimeout(va,60); return ""; }, scorda(id){ c.delete(id); }};
 }
+/* Testi, colore e sezioni dell'app: quello che manca resta com'è di serie */
+const APP = {titolo:"Torneo delle Leve", sotto:"Mozzangeles, 2027", colore:"#ffb81c", apTitolo:"", apTesto:"", riquadri:[], via:[]};
+const impostaApp = x => { const o = {...APP, ...Object.fromEntries(Object.entries(x || {}).filter(([k,v]) => k in APP && v != null && (v !== "" || k.startsWith("ap") || k === "sotto")))}; if(!/^#[0-9a-f]{6}$/i.test(o.colore)) o.colore = APP.colore; return o; };
 const demo = () => /[?&]demo\b/.test(location.search) || typeof CONFIG === "undefined" || !CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY;
 function client(chiave, conSessione){
   if(demo()) return clientDemo(chiave);
@@ -134,5 +137,5 @@ function client(chiave, conSessione){
     {auth:{persistSession:conSessione, autoRefreshToken:conSessione, detectSessionInUrl:false, storageKey:chiave}});
 }
 return {TZ, esc, memoria, msgErrore, toast, parti, giornoDi, oraDi, oggi, isoRoma, piuGiorni, dataIt, maiusc, GIORNI, numGiorno, giornoBreve, giornoGmA, quando,
-  anniLeva, sigla, ordineSquadre, colori, toppa, volto, isGol, punteggio, corre, minuto, testoMinuto, diGirone, conRigori, perInizio, campo, euro, aggiornaOrologi, uuid, immagine, deposito, demo, client};
+  anniLeva, sigla, ordineSquadre, colori, toppa, volto, isGol, punteggio, corre, minuto, testoMinuto, diGirone, conRigori, perInizio, campo, euro, aggiornaOrologi, uuid, immagine, deposito, APP, impostaApp, contrasto, demo, client};
 })();

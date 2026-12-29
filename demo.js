@@ -4,7 +4,7 @@
 const CODICE_DEMO = "LEV-DEMO2027";
 const clientDemo = (() => {
 "use strict";
-const CHIAVE = "leve-demo-3";
+const CHIAVE = "leve-demo-4";
 let DB = null; const ascolto = [];
 const canale = "BroadcastChannel" in window ? new BroadcastChannel(CHIAVE) : null;
 const pigro = () => new Promise(r => setTimeout(r, 25));
@@ -18,7 +18,7 @@ function crea(){
   const C = "Rossi Bianchi Ferri Galli Conti Marini Greco Lombardi Moretti Barbieri Fontana Santoro Mariani Rinaldi Caruso Gatti Leone Villa Colombo Testa Serra Pellegrini".split(" ");
   const R = ["Portiere","Difensore","Difensore","Centrocampista","Centrocampista","Attaccante","Attaccante","Centrocampista"];
   const db = {teams:[],team_codes:[],players:[],player_private:[],matches:[],events:[],votes:[],tournament_days:[],unavailability:[],
-    info:[{id:1,announcement:"Anteprima con dati di esempio.",fee_amount:20,unavail_open:true,unavail_note:"Inserite le indisponibilità entro domenica 16 maggio.",slots:["19:30","20:30","21:30","22:30"],format:"gironi",qualified:4}]};
+    info:[{id:1,announcement:"Anteprima con dati di esempio.",fee_amount:20,unavail_open:true,unavail_note:"Inserite le indisponibilità entro domenica 16 maggio.",slots:["19:30","20:30","21:30","22:30"],format:"gironi",qualified:4,app:{}}]};
   Object.entries(COL).forEach(([leva,[color,color2]], i) => {
     const t = {id:u(),name:"Leva "+leva,leva,color,color2,logo:null,group_name:i%2?"B":"A"}; db.teams.push(t);
     db.team_codes.push({team_id:t.id, code:i ? "LEV-ESEMPIO"+(10+i) : CODICE_DEMO});
@@ -53,11 +53,11 @@ function chiudi(){ if(!temporanea) TL.memoria.set(CHIAVE, {giorno:TL.oggi(), db:
 function avvisa(){ chiudi(); canale && canale.postMessage(1); ascolto.forEach(f => f(null)); }
 if(canale) canale.onmessage = () => { if(!temporanea) DB = null; ascolto.forEach(f => f(null)); };
 
-function sincronizza(id){ const pr = DB.player_private.find(x=>x.player_id===id), p = DB.players.find(x=>x.id===id); if(pr && p) p.status = pr.csi_ok && pr.paid ? "approved" : p.status==="rejected" ? "rejected" : "pending"; }
+function sincronizza(id){ const pr = DB.player_private.find(x=>x.player_id===id), p = DB.players.find(x=>x.id===id); if(pr && p) p.status = pr.forced || pr.csi_ok && pr.paid ? "approved" : p.status==="rejected" ? "rejected" : "pending"; }
 function cascata(){ const T = new Set(DB.teams.map(t=>t.id)); ["team_codes","players","unavailability"].forEach(k => DB[k] = DB[k].filter(x=>T.has(x.team_id)));
   DB.matches = DB.matches.filter(m=>T.has(m.home_id)&&T.has(m.away_id)); const P = new Set(DB.players.map(p=>p.id)), M = new Set(DB.matches.map(m=>m.id)), G = new Set(DB.tournament_days.map(d=>d.day));
   DB.player_private = DB.player_private.filter(x=>P.has(x.player_id)); DB.events = DB.events.filter(e=>M.has(e.match_id)); DB.votes = DB.votes.filter(v=>M.has(v.match_id)&&P.has(v.player_id));
-  DB.events.forEach(e => { if(!P.has(e.player_id)) e.player_id = null; if(!P.has(e.assist_id)) e.assist_id = null; }); DB.unavailability = DB.unavailability.filter(x=>G.has(x.day)); }
+  DB.events.forEach(e => { if(!P.has(e.player_id)) e.player_id = null; if(!P.has(e.assist_id)) e.assist_id = null; }); DB.unavailability = DB.unavailability.filter(x=>G.has(x.day)); DB.matches.forEach(m => { if(m.mvp_id && !P.has(m.mvp_id)) m.mvp_id = null; }); }
 const PK = {tournament_days:["day"],team_codes:["team_id"],player_private:["player_id"],unavailability:["team_id","day","slot"],votes:["match_id","voter"]};
 function tabella(nome, app){
   if(nome === "vote_totals"){ const o = {}; DB.votes.forEach(v => { const k = v.match_id+v.player_id; (o[k] ||= {match_id:v.match_id,player_id:v.player_id,votes:0}).votes++; }); return Object.values(o); }
@@ -78,9 +78,10 @@ class Query {
     if(this.op === "insert" || this.op === "upsert"){ esito = [].concat(this.v).map(v => {
         const c = pk[0] !== "id" && T.find(x=>pk.every(k=>x[k]===v[k])); if(c){ if(this.op==="insert") throw new Error("duplicate key"); return Object.assign(c,v); }
         if(this.n === "teams" && T.some(t=>t.name===v.name)) throw new Error("teams_name_key");
-        const base = this.n==="matches" ? {status:"scheduled",minute:0,round:1,vote_open:false,nominees:null,home_pens:null,away_pens:null,clock_start:null} : {};
-        const x = {...(pk[0]==="id"?{id:TL.uuid()}:{}), ...base, ...v, created_at:new Date().toISOString()}; T.push(x); return x; }); }
-    if(this.op === "update"){ esito = T.filter(ok); esito.forEach(x => { Object.assign(x,this.v); if(this.n==="player_private") sincronizza(x.player_id); }); }
+        const base = this.n==="matches" ? {status:"scheduled",minute:0,round:1,vote_open:false,nominees:null,home_pens:null,away_pens:null,clock_start:null,mvp_id:null} : this.n==="players" ? {status:"pending",photo:null,role:"Giocatore"} : {};
+        if(this.n === "players" && T.some(p=>p.team_id===v.team_id&&p.shirt_number===v.shirt_number)) throw new Error("players_team_id_shirt_number_key");
+        const x = {...(pk[0]==="id"?{id:TL.uuid()}:{}), ...base, ...v, created_at:new Date().toISOString()}; T.push(x); return x; }); if(this.n==="player_private") esito.forEach(x=>sincronizza(x.player_id)); }
+    if(this.op === "update"){ esito = T.filter(ok); if(this.n==="players" && ("shirt_number" in this.v || "team_id" in this.v) && esito.some(e => T.some(p=>p!==e&&p.team_id===(this.v.team_id??e.team_id)&&p.shirt_number===(this.v.shirt_number??e.shirt_number)))) throw new Error("players_team_id_shirt_number_key"); esito.forEach(x => { Object.assign(x,this.v); if(this.n==="player_private") sincronizza(x.player_id); }); }
     if(this.op === "delete"){ esito = T.filter(ok); DB[this.n] = T.filter(x=>!ok(x)); cascata(); }
     esito = structuredClone(esito); avvisa(); return esito; }
   then(ok,no){ return this.fai().then(d=>({data:structuredClone(d),error:null}), e=>({data:null,error:e})).then(ok,no); }
@@ -102,7 +103,7 @@ const FN = {
   cast_vote(a){ const m = DB.matches.find(x=>x.id===a.p_match); if(!m||!m.vote_open) throw new Error("La votazione per questa partita è chiusa"); if(DB.votes.some(v=>v.match_id===m.id&&v.voter===a.p_voter)) return false; DB.votes.push({match_id:m.id,voter:a.p_voter,player_id:a.p_player}); avvisa(); return true; },
   is_organizer:() => true,
   admin_save_unavailability(a){ Object.entries(a.p_items).forEach(([id,l]) => { DB.unavailability = DB.unavailability.filter(x=>x.team_id!==id).concat(l.map(([day,slot])=>({team_id:id,day,slot}))); }); avvisa(); return true; },
-  admin_reset(a){ DB.votes=[]; DB.events=[]; if(a.p_kind==="risultati") DB.matches.forEach(m=>Object.assign(m,{status:"scheduled",minute:0,clock_start:null,home_pens:null,away_pens:null,nominees:null,vote_open:false})); else DB.matches=[];
+  admin_reset(a){ DB.votes=[]; DB.events=[]; if(a.p_kind==="risultati") DB.matches.forEach(m=>Object.assign(m,{status:"scheduled",minute:0,clock_start:null,home_pens:null,away_pens:null,nominees:null,vote_open:false,mvp_id:null})), DB.teams.forEach(t=>{ t.points_adj=0; t.points_note=null; }); else DB.matches=[];
     if(a.p_kind==="tutto"){ DB.teams=[]; DB.tournament_days=[]; Object.assign(DB.info[0],{announcement:null,unavail_open:true,unavail_note:null,format:"gironi",qualified:2}); cascata(); } avvisa(); return true; }
 };
 return chiave => { const app = chiave === "leve-app"; return {

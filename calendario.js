@@ -127,6 +127,26 @@ function leggiTabella(testo, anno){
     ok.push({casa:h,osp:a,giorno,fascia,riga:n,turno:parseInt(d("r"),10) || null}); });
   return {ok,err};
 }
-return {leggiTabella, ch, tuttiControTutti, pianifica, pianificaGironi, colloca, squadraPerLeva, leggiVincolo, leggiLeve, daElenco, leggiEstratte, mescola};
+/* Elenco giocatori. Con intestazione (Squadra;N.;Cognome;Nome;Ruolo;Nascita, in qualsiasi ordine) oppure
+   una riga per giocatore: "10 Rossi Mario" o "10;Rossi;Mario;Attaccante;12/05/1998", tutti nella squadra scelta. */
+const RUOLI = {p:"Portiere",d:"Difensore",c:"Centrocampista",a:"Attaccante"};
+function leggiGiocatori(testo, T, squadra, gia){       // gia = giocatori già presenti
+  const righe = testo.replace(/^\ufeff/,"").split(/\r?\n/), i0 = righe.findIndex(r => r.replace(/[;,\t\s]/g,"")), ok = [], err = [], doppi = []; if(i0 < 0) return {ok,err,doppi};
+  const sep = [";","\t",","].find(s => righe[i0].includes(s)), celle = r => (sep ? r.split(sep) : [r]).map(x => x.trim().replace(/^"|"$/g,"").trim()), int = celle(righe[i0]).map(x => x.toLowerCase()), col = re => int.findIndex(x => re.test(x));
+  const C = {s:col(/^(squadra|leva)$/),n:col(/^(n\.?|n°|numero|maglia|numero di maglia)$/),c:col(/^cognome$/),m:col(/^nome$/),r:col(/^ruolo$/),d:col(/^(nascita|data di nascita|nato il)$/)}, conInt = C.c >= 0 && C.m >= 0;
+  if(!conInt) Object.assign(C,{s:-1,n:0,c:1,m:2,r:3,d:4});
+  const usati = {}, nomi = new Set(gia.map(p => p.team_id+"|"+(p.last_name+" "+p.first_name).toLowerCase())); gia.forEach(p => (usati[p.team_id] ||= new Set()).add(p.shirt_number));
+  righe.slice(conInt ? i0+1 : i0).forEach((x,i) => { const riga = i+(conInt ? i0+2 : i0+1); if(!x.replace(/[;,\t\s]/g,"")) return; const no = t => err.push(`Riga ${riga}: ${t}`), sr = [";","\t",","].find(s => x.includes(s)); let v = conInt ? celle(x) : (sr ? x.split(sr) : [x]).map(y => y.trim().replace(/^"|"$/g,"").trim());
+    if(!conInt && v.length < 3){ const m = /^(\d{1,2})?[\s.)-]*(.+?)\s+(\S+)$/.exec(v.join(" ")); if(!m) return no(`«${x.trim()}» non si capisce: scrivi numero, cognome e nome`); v = [m[1] || "",m[2],m[3]]; }
+    const d = k => C[k] < 0 ? "" : v[C[k]] || "", cognome = d("c"), nome = d("m"), sq = d("s") ? squadraPerLeva(d("s"),T) : squadra;
+    if(!cognome || !nome) return no("mancano nome o cognome"); if(d("s") && !sq) return no(`la squadra «${d("s")}» non esiste`); if(!sq) return no("manca la squadra: sceglila sopra oppure aggiungi la colonna Squadra");
+    let numero = null; if(d("n")){ numero = Number(d("n")); if(!/^\d{1,2}$/.test(d("n"))) return no(`«${d("n")}» non è un numero di maglia da 0 a 99`); }
+    let nascita = null; if(d("d")){ const m = /^(?:(\d{4})-(\d{1,2})-(\d{1,2})|(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}))$/.exec(d("d")); if(m) nascita = [m[1] || m[6],m[1] ? m[2] : m[5],m[1] ? m[3] : m[4]].map((y,j) => y.padStart(j ? 2 : 4,"0")).join("-"); const t = new Date(nascita+"T12:00:00Z"); if(!m || isNaN(t) || t.toISOString().slice(0,10) !== nascita) return no(`«${d("d")}» non è una data di nascita (scrivi gg/mm/aaaa)`); }
+    const k = sq+"|"+(cognome+" "+nome).toLowerCase(); if(nomi.has(k)) return doppi.push(`${cognome} ${nome}`); const u = usati[sq] ||= new Set(); if(numero != null && u.has(numero)) return no(`il numero ${numero} è già usato in quella squadra`);
+    nomi.add(k); if(numero != null) u.add(numero); ok.push({team_id:sq,shirt_number:numero,last_name:cognome,first_name:nome,role:RUOLI[d("r").toLowerCase()[0]] || "Giocatore",nascita}); });
+  ok.forEach(p => { if(p.shirt_number == null){ const u = usati[p.team_id]; let n = 1; while(u.has(n) && n < 99) n++; u.add(n); p.shirt_number = n; p.auto = true; } });
+  return {ok,err,doppi};
+}
+return {leggiGiocatori, leggiTabella, ch, tuttiControTutti, pianifica, pianificaGironi, colloca, squadraPerLeva, leggiVincolo, leggiLeve, daElenco, leggiEstratte, mescola};
 })();
 if(typeof module !== "undefined") module.exports = CAL;

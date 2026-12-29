@@ -64,6 +64,17 @@ Crea da solo squadre, giornate e orari che mancano e imposta il girone unico. Pr
 
 **Attenzione ai posti.** Con 7 giornate da 4 partite ci sono 28 posti. Con 14 squadre: 2 gironi da 7 fanno 42 partite e non ci stanno; 4 gironi fanno 18 partite; 3 gironi ne fanno 26. Oppure girone unico con le partite estratte da voi. Il gestionale avvisa prima di calcolare.
 
+## Forzare e modificare tutto dal gestionale
+
+- **Giocatori**: aggiungi uno o tanti giocatori (anche da CSV o Excel), sposta di squadra, cambia foto e dati, e con *Mostralo nell'app comunque* lo pubblichi senza CSI e quota. La quota resta segnata come da pagare.
+- **Calendario**: tocca una partita per cambiare squadre, fase, data, ora, stato, risultato e rigori.
+- **Partita live**: gol e cartellini si aggiungono e si correggono anche a partita finita.
+- **Migliore in campo**: da 2 a 4 candidati al voto, oppure scegli tu il vincitore. Nell'app si legge che lo ha scelto l'organizzazione.
+- **Squadre e codici**: nome, colori, stemma, codice del capitano e punti in più o in meno in classifica, con il motivo.
+- **Aspetto e testi**: titolo, colore, riquadri in Home (regolamento, sponsor, contatti) e sezioni visibili, con anteprima.
+
+Servono le novità della versione 6 del database: esegui di nuovo `schema.sql` nel SQL Editor. I dati restano.
+
 ## Da sapere
 
 - **Pausa di Supabase**: con il piano gratuito il progetto va in pausa dopo circa una settimana senza attività e arriva un'email. Si riattiva dal pannello, ma non lasciarlo fermo per mesi: apri il gestionale ogni tanto e scarica la copia di sicurezza da *Impostazioni*.

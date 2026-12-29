@@ -9,7 +9,7 @@ const q = async p => { const {data, error} = await p; if(error) throw error; ret
 const api = {
   async carica(){                                    // dati leggeri: foto e stemmi arrivano a parte
     const [teams, players, matches, events, votes, info, days] = await Promise.all([
-      q(sb.from("teams").select("id,name,leva,color,color2,group_name,has_logo")),
+      q(sb.from("teams").select("id,name,leva,color,color2,group_name,has_logo,points_adj,points_note")).catch(() => q(sb.from("teams").select("id,name,leva,color,color2,group_name,has_logo"))),   // se il database non è ancora aggiornato
       q(sb.from("players").select("id,team_id,first_name,last_name,shirt_number,role,has_photo")),
       q(sb.from("matches").select("*")), q(sb.from("events").select("*")), q(sb.from("vote_totals").select("*")),
       q(sb.from("info").select("*").eq("id",1)), q(sb.from("tournament_days").select("*"))]);
@@ -40,6 +40,7 @@ const sq = id => D.teams.find(t => t.id === id), gioc = id => D.players.find(p =
 const nome = p => p ? `${p.first_name} ${p.last_name}` : "";
 const evDi = id => D.events.filter(e => e.match_id === id).sort((a,b) => a.minute-b.minute || (a.created_at||"").localeCompare(b.created_at||""));
 const ris = m => TL.punteggio(m, D.events);
+const A = () => TL.impostaApp(D.info.app), via_ = k => A().via.includes(k);           // via_("voto") = sezione nascosta dal gestionale
 const unico = () => D.info.format === "unico";
 const passano = () => D.info.qualified == null ? 2 : Number(D.info.qualified) || 0;
 const valida = m => sq(m.home_id) && sq(m.away_id);
@@ -54,25 +55,25 @@ function classifiche(){
   if(unico()) G["Girone unico"] = D.teams;
   else { D.teams.filter(t => t.group_name).forEach(t => (G["Girone "+t.group_name] ||= []).push(t)); if(!Object.keys(G).length && D.teams.length) G["Classifica"] = D.teams; }
   return Object.entries(G).sort((a,b) => a[0].localeCompare(b[0])).map(([fase, ts]) => {
-    const R = {}; ts.forEach(t => R[t.id] = {t,g:0,v:0,n:0,p:0,gf:0,gs:0,pt:0});
+    const R = {}; ts.forEach(t => R[t.id] = {t,g:0,v:0,n:0,p:0,gf:0,gs:0,pt:Number(t.points_adj) || 0});
     D.matches.filter(m => diGirone(m) && m.status === "finished").forEach(m => { const H = R[m.home_id], A = R[m.away_id]; if(!H || !A) return;
       const [h,a] = ris(m); H.g++; A.g++; H.gf += h; H.gs += a; A.gf += a; A.gs += h;
       if(h > a){ H.v++; A.p++; H.pt += 3; } else if(a > h){ A.v++; H.p++; A.pt += 3; } else { H.n++; A.n++; H.pt++; A.pt++; } });
     return {fase, righe:Object.values(R).sort((x,y) => y.pt-x.pt || (y.gf-y.gs)-(x.gf-x.gs) || y.gf-x.gf || ordineSquadre(x.t,y.t))};
   });
 }
-function migliore(m){ const v = D.votes.filter(x => x.match_id === m.id && (m.nominees||[]).includes(x.player_id)).sort((a,b) => b.votes-a.votes || m.nominees.indexOf(a.player_id)-m.nominees.indexOf(b.player_id)); return v.length ? gioc(v[0].player_id) : null; }
+function migliore(m){ if(m.mvp_id) return gioc(m.mvp_id) || null; if(!m.nominees) return null; const v = D.votes.filter(x => x.match_id === m.id && (m.nominees||[]).includes(x.player_id)).sort((a,b) => b.votes-a.votes || m.nominees.indexOf(a.player_id)-m.nominees.indexOf(b.player_id)); return v.length ? gioc(v[0].player_id) : null; }
 function statistiche(){
   const s = {}, g = id => s[id] ||= {g:0,a:0,y:0,r:0,mvp:0}, ok = new Set(D.matches.filter(m => m.status !== "scheduled").map(m => m.id));
   D.events.forEach(e => { if(!ok.has(e.match_id) || !e.player_id) return;
     if(e.type === "goal"){ g(e.player_id).g++; if(e.assist_id) g(e.assist_id).a++; } else if(e.type === "yellow") g(e.player_id).y++; else if(e.type === "red") g(e.player_id).r++; });
-  D.matches.forEach(m => { if(m.status === "finished" && !m.vote_open && m.nominees){ const w = migliore(m); if(w) g(w.id).mvp++; } });
+  D.matches.forEach(m => { if(m.status === "finished" && !m.vote_open){ const w = migliore(m); if(w) g(w.id).mvp++; } });
   return s;
 }
 const recenti = l => l.sort((a,b) => perInizio(b,a));
 const votabili = () => recenti(D.matches.filter(m => m.status === "finished" && m.vote_open && (m.nominees||[]).length && valida(m)));
 const daVotare = () => votabili().filter(m => !mieiVoti[m.id]);
-const premiate = () => recenti(D.matches.filter(m => m.status === "finished" && !m.vote_open && (m.nominees||[]).length && migliore(m)));
+const premiate = () => recenti(D.matches.filter(m => m.status === "finished" && !m.vote_open && migliore(m)));
 
 /* ================= Pezzi ================= */
 const capo = (t, dx) => `<div class="capo"><h2>${t}</h2>${dx || ""}</div>`;
@@ -84,7 +85,7 @@ function riga(m, conGiorno){
   const pH = fin && (h < a || ps && m.home_pens < m.away_pens), pA = fin && (a < h || ps && m.away_pens < m.home_pens);
   const q1 = m.status === "live" ? `<span class="vivo" data-clock="${m.id}">${TL.testoMinuto(m)}</span>`
     : `${conGiorno && m.kickoff ? maiusc(dataIt(giornoDi(m.kickoff),{weekday:"short",day:"numeric"})) : ""}<b>${m.kickoff ? oraDi(m.kickoff) : "da def."}</b>`;
-  const w = fin && !m.vote_open && m.nominees ? migliore(m) : null, v = fin && m.vote_open && (m.nominees||[]).length;
+  const w = fin && !m.vote_open ? migliore(m) : null, v = fin && m.vote_open && (m.nominees||[]).length;
   const dopo = [ps ? `Ai rigori ${m.home_pens}–${m.away_pens}` : "", w ? `Migliore in campo <b>${esc(nome(w))}</b>` : "", v ? `<span class="votazione">${mieiVoti[m.id] ? "Votazione in corso" : "Si vota il migliore in campo"}</span>` : "", diGirone(m) ? "" : esc(m.phase)].filter(Boolean).join("<br>");
   return `<button class="pt" data-match="${m.id}"><span class="q">${q1}</span>
     <span class="sq"><span class="${pH?"persa":""}">${toppa(H,28)}<i>${esc(H.name)}</i></span><span class="${pA?"persa":""}">${toppa(A,28)}<i>${esc(A.name)}</i></span></span>
@@ -98,12 +99,16 @@ function maglia(t, piccola){ const s = sigla(t), l = stemmaDi(t), n = D.players.
 
 /* ================= Viste ================= */
 function riquadroVoto(){
+  if(via_("vota")) return "";
   const ap = votabili(); if(!ap.length) return "";
   const da = daVotare(), m = da[0] || ap[0];
   if(!da.length) return `<section class="voto"><div class="dentro"><h2>Hai già votato</h2><p class="muto">La votazione è ancora aperta.</p><button class="link" data-tab="vota">Guarda come sta andando</button></div></section>`;
   return `<section class="voto"><div class="dentro"><h2>Chi è stato il migliore in campo?</h2><p class="muto">${esc(sq(m.home_id).name)} contro ${esc(sq(m.away_id).name)}${da.length > 1 ? `, e ${da.length === 2 ? "un'altra partita" : `altre ${da.length-1} partite`}` : ""}</p>
     <div class="volti">${(m.nominees||[]).map(gioc).filter(Boolean).map(p => volto(p,62)).join("")}</div><button class="btn vespa" data-tab="vota" data-votem="${m.id}">Vota adesso</button></div></section>`;
 }
+/* Riquadri scritti dall'organizzazione */
+const riquadri = dove => A().riquadri.filter(x => (x.dove === "giu" ? "giu" : "su") === dove && (x.titolo || x.testo)).map(x => sez(x.titolo ? capo(esc(x.titolo)) : "", x.testo ? `<p style="white-space:pre-line">${esc(x.testo)}</p>` : "",
+  x.bottone && /^(https?:\/\/|mailto:|tel:)/i.test(x.link || "") ? `<p style="margin-top:12px"><a class="btn" style="text-decoration:none;color:inherit" target="_blank" rel="noopener" href="${esc(x.link)}">${esc(x.bottone)}</a></p>` : "")).join("");
 function vHome(){
   const M = D.matches.filter(valida), vive = M.filter(m => m.status === "live"), pros = M.filter(m => m.status === "scheduled"), fin = recenti(M.filter(m => m.status === "finished"));
   const fuoco = vive[0] || pros.find(m => m.kickoff && giornoDi(m.kickoff) >= oggi()) || fin[0] || pros[0];
@@ -113,18 +118,21 @@ function vHome(){
     h += `<button class="eroe" data-match="${fuoco.id}">${TL.campo(fuoco, sq(fuoco.home_id), sq(fuoco.away_id), ris(fuoco))}</button><div class="sotto"><span>${et}</span><span class="muto">${esc([fuoco.phase, fuoco.venue].filter(Boolean).join(", "))}</span></div>`;
   } else {
     const g = D.days[0]?.day, u = D.days[D.days.length-1]?.day, mancano = g ? Math.round((Date.parse(g)-Date.parse(oggi()))/864e5) : 0;
-    h += `<section class="via"><div class="dentro"><h2>${g && mancano >= 0 ? `Si comincia ${mancano === 0 ? "stasera" : mancano === 1 ? "domani" : esc(dataIt(g))}` : "Il torneo sta per cominciare"}</h2>
-      <p>${D.teams.length ? `${D.teams.length} leve in campo${D.days.length ? `, ${D.days.length} serate, finale ${esc(dataIt(u))}` : ""}. ` : ""}Il calendario compare qui appena è pronto.</p></div></section>`;
+    h += `<section class="via"><div class="dentro"><h2>${A().apTitolo ? esc(A().apTitolo) : g && mancano >= 0 ? `Si comincia ${mancano === 0 ? "stasera" : mancano === 1 ? "domani" : esc(dataIt(g))}` : "Il torneo sta per cominciare"}</h2>
+      <p>${A().apTesto ? esc(A().apTesto) : `${D.teams.length ? `${D.teams.length} leve in campo${D.days.length ? `, ${D.days.length} serate, finale ${esc(dataIt(u))}` : ""}. ` : ""}Il calendario compare qui appena è pronto.`}</p></div></section>`;
   }
-  h += riquadroVoto();
+  h += riquadri("su") + riquadroVoto();
   const altre = vive.slice(1); if(altre.length) h += sez(capo("In campo adesso"), elenco(altre));
   const pp = pros.filter(m => m !== fuoco).slice(0,4); if(pp.length) h += sez(capo("Prossime partite",`<button class="link" data-tab="partite">Calendario</button>`), elenco(pp,true));
   const uu = fin.filter(m => m !== fuoco).slice(0,4); if(uu.length) h += sez(capo("Ultimi risultati"), elenco(uu,true));
   const S = statistiche(), top = Object.entries(S).filter(([id,v]) => v.g && gioc(id)).sort((a,b) => b[1].g-a[1].g).slice(0,3);
-  if(top.length) h += sez(capo("Capocannonieri",`<button class="link" data-tab="classifiche" data-grad="g">Tutti</button>`), `<div class="graduatoria">${top.map(([id,v],i) => rigaGioc(gioc(id), i+1, v.g)).join("")}</div>`);
-  const w = premiate()[0]; if(w){ const p = migliore(w); h += sez(capo("Ultimo migliore in campo"), `<div class="graduatoria">${rigaGioc(p, "", "", `${esc(sq(w.home_id).name)} contro ${esc(sq(w.away_id).name)}`)}</div>`); }
-  if(D.teams.length) h += sez(capo("Le squadre"), `<div class="muro fitto">${D.teams.map(t => maglia(t,true)).join("")}</div>`);
-  return h + sez(capo("Prima volta qui?"), `<p>Un minuto di video per vedere come funziona.</p><p style="margin-top:12px"><a class="btn" style="text-decoration:none;color:inherit" href="guida.html">Come si usa l'app</a></p>`) + sez(capo("Sei un capitano?"), `<p>Con il codice squadra iscrivi i giocatori, controlli la quota e segni i giorni in cui non potete giocare.</p><p style="margin-top:12px"><button class="btn" data-tab="capitani">Entra nell'area capitani</button></p>`);
+  if(top.length && !via_("marcatori")) h += sez(capo("Capocannonieri",`<button class="link" data-tab="classifiche" data-grad="g">Tutti</button>`), `<div class="graduatoria">${top.map(([id,v],i) => rigaGioc(gioc(id), i+1, v.g)).join("")}</div>`);
+  const w = premiate()[0]; if(w && !via_("migliore")){ const p = migliore(w); h += sez(capo("Ultimo migliore in campo"), `<div class="graduatoria">${rigaGioc(p, "", "", `${esc(sq(w.home_id).name)} contro ${esc(sq(w.away_id).name)}`)}</div>`); }
+  if(D.teams.length && !via_("muro")) h += sez(capo("Le squadre"), `<div class="muro fitto">${D.teams.map(t => maglia(t,true)).join("")}</div>`);
+  h += riquadri("giu");
+  if(!via_("guida")) h += sez(capo("Prima volta qui?"), `<p>Un minuto di video per vedere come funziona.</p><p style="margin-top:12px"><a class="btn" style="text-decoration:none;color:inherit" href="guida.html">Come si usa l'app</a></p>`);
+  if(!via_("capitani")) h += sez(capo("Sei un capitano?"), `<p>Con il codice squadra iscrivi i giocatori, controlli la quota e segni i giorni in cui non potete giocare.</p><p style="margin-top:12px"><button class="btn" data-tab="capitani">Entra nell'area capitani</button></p>`);
+  return h;
 }
 function vPartite(){
   const M = D.matches.filter(valida);
@@ -153,8 +161,8 @@ function vClassifiche(){
   const gioc_ = D.matches.filter(m => m.status !== "scheduled"), gol = gioc_.reduce((n,m) => { const [h,a] = ris(m); return n+h+a; },0), n = passano();
   return sez(ling, gioc_.length ? `<div class="cifroni"><div><b>${gol}</b>gol segnati</div><div><b>${(gol/gioc_.length).toFixed(1).replace(".",",")}</b>gol a partita</div><div><b>${D.matches.filter(m => m.status === "finished").length}/${D.matches.length}</b>partite giocate</div></div>` : "")
     + classifiche().map(({fase,righe}) => sez(capo(esc(fase)), `<table class="cl"><thead><tr><th><span class="sr">Posizione</span></th><th class="s">Squadra</th><th><abbr title="Punti" style="text-decoration:none">Pt</abbr></th><th title="Giocate">G</th><th title="Vinte">V</th><th title="Pareggiate">N</th><th title="Perse">P</th><th class="xl" title="Gol fatti">GF</th><th class="xl" title="Gol subiti">GS</th><th title="Differenza reti">DR</th></tr></thead><tbody>
-      ${righe.map((r,i) => `<tr class="${i < n ? "su" : ""} ${i === n-1 && i < righe.length-1 ? "taglio" : ""}"><td class="p">${i+1}</td><td class="s"><button data-team="${r.t.id}">${toppa(r.t,30)}<i>${esc(r.t.name)}</i></button></td><td class="pti">${r.pt}</td><td>${r.g}</td><td>${r.v}</td><td>${r.n}</td><td>${r.p}</td><td class="xl">${r.gf}</td><td class="xl">${r.gs}</td><td>${r.gf > r.gs ? "+" : ""}${r.gf-r.gs}</td></tr>`).join("")}</tbody></table>`)).join("")
-    + sez(`<p class="muto piccolo">${n ? (n === 1 ? `In giallo la prima${unico() ? "" : " di ogni girone"}, che va alla fase finale. ` : `In giallo le prime ${n}${unico() ? "" : " di ogni girone"}, che vanno alla fase finale. `) : ""}La vittoria vale 3 punti, il pareggio 1. A pari punti contano la differenza reti e poi i gol fatti.${unico() ? " Ogni squadra gioca solo le partite sorteggiate." : ""}</p>`);
+      ${righe.map((r,i) => `<tr class="${i < n ? "su" : ""} ${i === n-1 && i < righe.length-1 ? "taglio" : ""}"><td class="p">${i+1}</td><td class="s"><button data-team="${r.t.id}">${toppa(r.t,30)}<i>${esc(r.t.name)}</i></button></td><td class="pti">${r.pt}${r.t.points_adj ? "*" : ""}</td><td>${r.g}</td><td>${r.v}</td><td>${r.n}</td><td>${r.p}</td><td class="xl">${r.gf}</td><td class="xl">${r.gs}</td><td>${r.gf > r.gs ? "+" : ""}${r.gf-r.gs}</td></tr>`).join("")}</tbody></table>`)).join("")
+    + sez(`<p class="muto piccolo">${n ? (n === 1 ? `Evidenziata la prima${unico() ? "" : " di ogni girone"}, che va alla fase finale. ` : `Evidenziate le prime ${n}${unico() ? "" : " di ogni girone"}, che vanno alla fase finale. `) : ""}La vittoria vale 3 punti, il pareggio 1. A pari punti contano la differenza reti e poi i gol fatti.${unico() ? " Ogni squadra gioca solo le partite sorteggiate." : ""}</p>${D.teams.filter(t => t.points_adj).map(t => `<p class="muto piccolo">* ${esc(t.name)}: ${t.points_adj > 0 ? "+" : "−"}${Math.abs(t.points_adj)} ${Math.abs(t.points_adj) === 1 ? "punto" : "punti"}${t.points_note ? `, ${esc(t.points_note)}` : ""}.</p>`).join("")}`);
 }
 function vSquadre(){
   const t = ui.team && sq(ui.team);
@@ -164,7 +172,7 @@ function vSquadre(){
     return `<div class="banda" style="${colori(t)}"><div class="dentro"><div class="lato"><button class="link" data-indietro="1">Tutte le squadre</button><div><h2>${esc(t.name)}</h2>${sotto}</div></div>${l ? `<img src="${esc(l)}" alt="Stemma">` : `<span class="anno ${s.length > 2 ? "lunga" : ""}" aria-hidden="true">${esc(s)}</span>`}</div></div>`
       + (M.length ? sez(capo("Le sue partite"), elenco(M,true)) : "")
       + sez(capo("Rosa", P.length ? `<span class="muto">${P.length} giocatori</span>` : ""), P.length ? `<div class="figurine" style="${colori(t)}">${P.map(p => { const f = fotoDi(p); return `<button class="fig" data-player="${p.id}"><span class="foto">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : ""}<span class="no">${p.shirt_number}</span></span><b>${esc(nome(p))}</b><span class="ru">${esc(p.role)}</span></button>`; }).join("")}</div>`
-        : vuoto("Rosa non ancora pubblicata","I giocatori compaiono qui quando il tesseramento è completo."));
+        : vuoto("Rosa non ancora pubblicata","I giocatori compaiono qui quando l'organizzazione li conferma."));
   }
   if(!D.teams.length) return sez(capo("Squadre"), vuoto("Squadre in arrivo","Saranno pubblicate a breve."));
   const G = {}; D.teams.forEach(t => (G[t.group_name && !unico() ? "Girone "+t.group_name : "Squadre"] ||= []).push(t));
@@ -189,6 +197,7 @@ function vVota(){
 /* ---- Capitani ---- */
 function passi(p){
   if(p.status === "rejected") return `<div class="passi"><span class="no">Domanda respinta</span></div>`;
+  if(p.status === "approved" && !(p.csi_ok && p.paid)) return `<div class="passi"><span class="ok">✓ Confermato dall'organizzazione</span></div>`;
   const n = p.csi_ok && p.paid ? 3 : p.csi_ok ? 2 : 1;
   return `<div class="passi">${[["Domanda inviata"],["Registrato CSI","Registrazione CSI in attesa"],["Quota pagata","Quota da pagare"]].map(([si,no],i) => `<span class="${i < n ? "ok" : i === n ? "ora" : ""}">${i < n ? "✓ "+si : no}</span>`).join("")}</div>`;
 }
@@ -207,7 +216,7 @@ function vRosa(){
   <div class="conti"><div><b>${euro(quota)}</b>quota a giocatore</div><div><b>${euro(da*quota)}</b>da versare (${da})</div><div><b>${euro(dato)}</b>già versati</div></div>
   <div style="margin-top:28px">${capo("Rosa",`<span class="muto">${ui.capGioc.length} giocatori</span>`)}
   ${ui.capGioc.length ? `<div class="rosa">${ui.capGioc.map(p => `<div class="rg">${TL.volto(p,c,54,p.photo)}<div><b>${esc(nome(p))}</b><div class="muto piccolo">N. ${p.shirt_number}, ${esc(p.role.toLowerCase())}${p.birth_date ? `, nato il ${TL.giornoGmA(p.birth_date)}` : ""}</div>${passi(p)}</div>
-    ${p.admin_note ? `<div class="nota attento"><b>Dall'organizzazione:</b> ${esc(p.admin_note)}</div>` : ""}<div class="riga-btn"><button class="btn mini" data-modifica="${p.id}">Modifica</button>${!p.csi_ok && !p.paid ? `<button class="btn mini pericolo" data-ritira="${p.id}">${ui.togli === p.id ? "Conferma il ritiro" : "Ritira la domanda"}</button>` : ""}</div></div>`).join("")}</div>` : vuoto("Nessun giocatore","Compila il modulo qui sotto per il primo.")}</div>
+    ${p.admin_note ? `<div class="nota attento"><b>Dall'organizzazione:</b> ${esc(p.admin_note)}</div>` : ""}<div class="riga-btn"><button class="btn mini" data-modifica="${p.id}">Modifica</button>${!p.csi_ok && !p.paid && p.status !== "approved" ? `<button class="btn mini pericolo" data-ritira="${p.id}">${ui.togli === p.id ? "Conferma il ritiro" : "Ritira la domanda"}</button>` : ""}</div></div>`).join("")}</div>` : vuoto("Nessun giocatore","Compila il modulo qui sotto per il primo.")}</div>
   <form id="fGioc" style="margin-top:32px;display:grid;gap:16px"><h2>${f ? `Modifica ${esc(nome(f))}` : "Iscrivi un giocatore"}</h2>
     ${ferma ? `<p class="nota">È già registrato sul portale CSI: puoi cambiare numero, ruolo e foto. Per nome e data di nascita scrivi all'organizzazione.</p>` : ""}
     <div class="modulo"><div class="voce"><label for="g1">Nome</label><input id="g1" name="first_name" type="text" required maxlength="60" value="${esc(b.first_name)}" ${dis}></div>
@@ -216,7 +225,7 @@ function vRosa(){
     <div class="voce"><label for="g4">Numero di maglia</label><input id="g4" name="shirt_number" type="number" inputmode="numeric" min="0" max="99" required value="${esc(b.shirt_number)}"></div>
     <div class="voce"><label for="g5">Ruolo</label><select id="g5" name="role">${["Portiere","Difensore","Centrocampista","Attaccante","Giocatore"].map(r => `<option ${b.role === r ? "selected" : ""}>${r}</option>`).join("")}</select></div>
     <div class="voce"><label for="g6">Foto, solo se il giocatore è d'accordo</label><input id="g6" type="file" accept="image/*">${b.photo ? `<div class="riga-btn">${TL.volto(b,c,54,b.photo)}<button type="button" class="link" data-viafoto="1">Togli la foto</button></div>` : ""}</div></div>
-    <p class="muto piccolo">Nome, numero, ruolo e foto diventano pubblici solo a tesseramento completo. La data di nascita la vedete tu e l'organizzazione.</p>
+    <p class="muto piccolo">Nome, numero, ruolo e foto diventano pubblici solo quando l'organizzazione conferma l'iscrizione. La data di nascita la vedete tu e l'organizzazione.</p>
     <label class="spunta"><input name="consent" type="checkbox" required ${b.consent ? "checked" : ""} ${dis}><span>Ho dato al giocatore, o a un genitore se è minorenne, l'<a href="privacy.html" target="_blank" rel="noopener">informativa privacy</a>. Se carico la foto, mi ha dato il consenso a pubblicarla.</span></label>
     ${ui.errForm ? `<p class="errore">${esc(ui.errForm)}</p>` : ""}<div class="riga-btn"><button class="btn vespa" ${ui.occupato ? "disabled" : ""}>${ui.occupato ? "Invio…" : f ? "Salva le modifiche" : "Invia la domanda"}</button>${f ? `<button type="button" class="btn" data-annulla="1">Annulla</button>` : ""}</div></form>`;
 }
@@ -240,11 +249,11 @@ function schedaGioc(id){
 }
 function schedaPartita(id){
   const m = D.matches.find(x => x.id === id); if(!m || !valida(m)) return "";
-  const E = m.status === "scheduled" ? [] : evDi(id), w = m.status === "finished" && !m.vote_open && m.nominees ? migliore(m) : null, v = m.status === "finished" && m.vote_open && (m.nominees||[]).length;
+  const E = m.status === "scheduled" ? [] : evDi(id), w = m.status === "finished" && !m.vote_open ? migliore(m) : null, v = m.status === "finished" && m.vote_open && (m.nominees||[]).length;
   const T = e => { const p = gioc(e.player_id), as = gioc(e.assist_id); return `${e.type === "yellow" ? `<i class="cart" role="img" aria-label="Ammonito"></i> ` : e.type === "red" ? `<i class="cart rosso" role="img" aria-label="Espulso"></i> ` : ""}<b>${isGol(e) && !p ? "Gol" : esc(nome(p) || "Giocatore")}</b>${e.type === "own_goal" ? "<small>autogol</small>" : as ? `<small>assist di ${esc(nome(as))}</small>` : ""}`; };
   return `${TL.campo(m, sq(m.home_id), sq(m.away_id), ris(m))}<div class="corpo"><p class="muto">${esc([m.phase, m.kickoff ? maiusc(dataIt(giornoDi(m.kickoff)))+" alle "+oraDi(m.kickoff) : "", m.venue].filter(Boolean).join(", "))}</p>
-    ${E.length ? `<div class="cronaca">${E.map(e => `<div class="ev"><span class="l">${e.team_id === m.home_id ? T(e) : ""}</span><span class="m">${e.minute}'</span><span>${e.team_id === m.away_id ? T(e) : ""}</span></div>`).join("")}</div>` : m.status !== "scheduled" ? "<p>Ancora nessun gol.</p>" : ""}
-    ${w ? `<div class="graduatoria">${rigaGioc(w,"","","Migliore in campo")}</div>` : ""}${v ? `<button class="btn vespa largo" data-tab="vota" data-votem="${m.id}">${mieiVoti[m.id] ? "Guarda la votazione" : "Vota il migliore in campo"}</button>` : ""}<button class="btn largo" data-chiudi="1">Chiudi</button></div>`;
+    ${E.length ? `<div class="cronaca">${E.map(e => `<div class="ev"><span class="l">${e.team_id === m.home_id ? T(e) : ""}</span><span class="m">${e.minute ? e.minute+"'" : ""}</span><span>${e.team_id === m.away_id ? T(e) : ""}</span></div>`).join("")}</div>` : m.status !== "scheduled" ? "<p>Ancora nessun gol.</p>" : ""}
+    ${w ? `<div class="graduatoria">${rigaGioc(w,"","",m.mvp_id ? "Migliore in campo, scelto dall'organizzazione" : "Migliore in campo")}</div>` : ""}${v ? `<button class="btn vespa largo" data-tab="vota" data-votem="${m.id}">${mieiVoti[m.id] ? "Guarda la votazione" : "Vota il migliore in campo"}</button>` : ""}<button class="btn largo" data-chiudi="1">Chiudi</button></div>`;
 }
 function disegnaScheda(){
   const d = $("#scheda"), h = ui.scheda ? (ui.scheda.tipo === "g" ? schedaGioc : schedaPartita)(ui.scheda.id) : "";
@@ -259,7 +268,10 @@ let ultimo = "", tT, disegnando = false;
 function tra(){ clearTimeout(tT); tT = setTimeout(disegna,150); }
 function disegna(){
   const n = daVotare().length;
-  $("#nav").innerHTML = NAV.map(([k,l]) => `<button data-tab="${k}" ${ui.tab === k ? 'aria-current="page"' : ""}>${l}${k === "vota" && n ? `<span class="n" aria-label="${n} da votare">${n}</span>` : ""}</button>`).join("");
+  const im = A(), rad = document.documentElement.style; if(rad.getPropertyValue("--vespa") !== im.colore){ rad.setProperty("--vespa",im.colore); $('meta[name="theme-color"]').content = im.colore; }
+  const h1 = $(".titolo h1"), s1 = $(".titolo span"); if(h1.textContent !== im.titolo){ h1.textContent = im.titolo; h1.classList.toggle("lungo",im.titolo.length > 18); document.title = im.titolo; } if(s1.textContent !== im.sotto) s1.textContent = im.sotto;
+  if(im.via.includes(ui.tab) && ui.tab !== "capitani") ui.tab = "home"; $("#capbtn").hidden = im.via.includes("capitani");
+  $("#nav").innerHTML = NAV.filter(([k]) => !im.via.includes(k)).map(([k,l]) => `<button data-tab="${k}" ${ui.tab === k ? 'aria-current="page"' : ""}>${l}${k === "vota" && n ? `<span class="n" aria-label="${n} da votare">${n}</span>` : ""}</button>`).join("");
   $("#capbtn").classList.toggle("qui", ui.tab === "capitani");
   let h = D.info.announcement ? `<aside class="striscia"><p>${esc(D.info.announcement)}</p></aside>` : "";
   h += pronto ? ({home:vHome,partite:vPartite,classifiche:vClassifiche,squadre:vSquadre,vota:vVota,capitani:vCapitani})[ui.tab]()
@@ -277,16 +289,16 @@ function disegna(){
 /* ================= Aggiornamenti (pensati per tanti telefoni insieme) =================
    Tempo reale: arriva solo la riga cambiata. Se non c'è, controllo leggero ogni ~40 s.
    I controlli sono sfalsati a caso tra i telefoni. */
-let pieno = 0, vivo = false, maiVivo = true, via = 0;
+let tI, pieno = 0, vivo = false, maiVivo = true, via = 0;
 const sfalsa = ms => ms*(.8+Math.random()*.4);
-async function ricarica(){ try { D = await api.carica(); pronto = true; guasto = null; pieno = Date.now(); } catch(e){ guasto = msgErrore(e); } disegna(); }
+async function ricarica(){ try { D = await api.carica(); if(bozzaApp) D.info.app = bozzaApp; pronto = true; guasto = null; pieno = Date.now(); } catch(e){ guasto = msgErrore(e); } disegna(); }
 async function diretta(){ try { const {matches,events} = await api.diretta(), ids = new Set(matches.map(m => m.id));
   D.matches = D.matches.filter(m => !ids.has(m.id)).concat(matches).sort(perInizio); D.events = D.events.filter(e => !ids.has(e.match_id)).concat(events); tra(); } catch(e){} }
 async function aggVoti(solo){ const ids = solo || votabili().map(m => m.id); if(!ids.length) return; try { const r = await api.voti(ids); D.votes = D.votes.filter(v => !ids.includes(v.match_id)).concat(r); tra(); } catch(e){} }
 function cambio(p){
   if(!p || !p.table) return ricarica();
   const nomeT = {matches:"matches",events:"events",tournament_days:"days"}[p.table], n = p.new || {}, v = p.old || {}, canc = p.eventType === "DELETE";
-  if(p.table === "info"){ if(!canc) D.info = {...D.info,...n}; }
+  if(p.table === "info"){ if(!canc){ if(n.updated_at !== D.info.updated_at){ clearTimeout(tI); tI = setTimeout(ricarica, sfalsa(15000)); } D.info = {...D.info,...n}; } }   // squadre e rose cambiate dal gestionale
   else if(nomeT){ const k = nomeT === "days" ? "day" : "id", a = D[nomeT], i = a.findIndex(x => x[k] === (canc ? v[k] : n[k]));
     if(canc){ if(i >= 0) a.splice(i,1); } else if(i >= 0) a[i] = {...a[i],...n}; else { a.push(n); if(nomeT === "matches" && !valida(n)) setTimeout(ricarica, sfalsa(3000)); }
     if(nomeT === "matches"){ a.sort(perInizio); if(n.status === "finished" && (n.nominees||[]).length) setTimeout(() => aggVoti([n.id]), sfalsa(2500)); }
@@ -349,6 +361,10 @@ document.addEventListener("submit", e => { e.preventDefault();
     return occupa(async () => { ui.errForm = ""; try { await api.rpc("captain_save_player",{p_code:ui.codice,p_player:p}); toast(f ? "Modifiche salvate" : "Domanda inviata"); ui.mod = null; ui.bozza = null; await aggCap(); } catch(x){ ui.errForm = msgErrore(x); } }); }
 });
 
+/* Anteprima dentro il gestionale: mostra le impostazioni mentre si scrivono, senza salvarle */
+const anteprima = /[?&]anteprima\b/.test(location.search) && parent !== window; let bozzaApp = null;
+if(anteprima){ addEventListener("message", e => { if(e.source !== parent || e.origin !== location.origin || !e.data || !e.data.leveApp) return; bozzaApp = e.data.leveApp; D.info = {...D.info, app:bozzaApp}; disegna(); }); }
+
 /* ================= Avvio ================= */
 const h0 = location.hash.slice(1); if(TABS.includes(h0)) ui.tab = h0;
 disegna(); ricarica();
@@ -356,5 +372,6 @@ const ch = sb.channel("torneo"); ["matches","events","info","tournament_days"].f
 ch.subscribe(s => { const era = vivo; vivo = s === "SUBSCRIBED"; if(vivo && !era && !maiVivo && pronto) setTimeout(diretta, sfalsa(2000)); if(vivo) maiVivo = false; });
 let cc = null; try { cc = sessionStorage.getItem("leve-cap"); } catch(x){}
 if(cc) (async () => { try { const t = await api.rpc("captain_login",{p_code:cc}); if(t){ ui.codice = cc; await aggCap(); ui.cap = t; disegna(); } } catch(x){} })();
-if("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+if(anteprima) parent.postMessage({levePronta:1}, location.origin);
+if(!anteprima && "serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
